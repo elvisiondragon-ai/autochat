@@ -277,6 +277,7 @@ export const AutomationWizard: React.FC<AutomationWizardProps> = ({ userId, user
     const [commentReplies, setCommentReplies] = useState<string[]>(["Cek Dm Kak 🚀"]); // Max 3
     // --- NEW BRANCHING FLOW (7 STEPS) ---
     const [flowType, setFlowType] = useState<"direct" | "sequence">("sequence");
+    const [isTwoStep, setIsTwoStep] = useState<boolean>(false);
     const [isFollowerOnly, setIsFollowerOnly] = useState<boolean>(false);
 
     // Step 5 State (Opening DM - Previously Step 4)
@@ -372,12 +373,15 @@ export const AutomationWizard: React.FC<AutomationWizardProps> = ({ userId, user
                 setFlowType("sequence");
                 if (initialData.step5_button1_leads_to === "step6_follower_only" || initialData.step5_button2_leads_to === "step6_follower_only" || initialData.step4_button1_leads_to === "step6_follower_only" || initialData.step4_button2_leads_to === "step6_follower_only") {
                     setIsFollowerOnly(true);
+                    setIsTwoStep(false);
                 } else {
                     setIsFollowerOnly(false);
+                    setIsTwoStep(!initialData.step5_text && Boolean(initialData.step6_text));
                 }
             } else if (initialData.step4_button_type === "web_url") {
                 setFlowType("direct");
                 setIsFollowerOnly(false);
+                setIsTwoStep(false);
             }
         }
     }, [initialData]);
@@ -507,6 +511,9 @@ export const AutomationWizard: React.FC<AutomationWizardProps> = ({ userId, user
                 // Handle as Save if it's direct? No, Footer handles it.
                 return;
             }
+            if (isTwoStep) {
+                setStep(7); return;
+            }
             setStep(6); return;
         }
         if (step === 6) {
@@ -519,6 +526,10 @@ export const AutomationWizard: React.FC<AutomationWizardProps> = ({ userId, user
     };
 
     const handleBack = () => {
+        if (step === 7 && isTwoStep) {
+            setStep(5);
+            return;
+        }
         if (step > 1) {
             setStep(step - 1);
         }
@@ -577,22 +588,22 @@ export const AutomationWizard: React.FC<AutomationWizardProps> = ({ userId, user
                 step4_button3_text: getBtnAttr(step4Buttons, 2, 'title'),
                 step4_button3_url: step4BtnType === "web_url" ? getBtnAttr(step4Buttons, 2, 'url') : null,
 
-                step5_text: flowType === "sequence" ? step5Text : null,
-                step5_button_type: flowType === "sequence" ? step5BtnType : null,
-                step5_button1_text: flowType === "sequence" ? getBtnAttr(step5Buttons, 0, 'title') : null,
-                step5_button1_url: (flowType === "sequence" && step5BtnType === "web_url") ? getBtnAttr(step5Buttons, 0, 'url') : null,
-                step5_button2_text: flowType === "sequence" ? getBtnAttr(step5Buttons, 1, 'title') : null,
-                step5_button2_url: (flowType === "sequence" && step5BtnType === "web_url") ? getBtnAttr(step5Buttons, 1, 'url') : null,
-                step5_button3_text: flowType === "sequence" ? getBtnAttr(step5Buttons, 2, 'title') : null,
-                step5_button3_url: (flowType === "sequence" && step5BtnType === "web_url") ? getBtnAttr(step5Buttons, 2, 'url') : null,
+                step5_text: (flowType === "sequence" && !isTwoStep) ? step5Text : null,
+                step5_button_type: (flowType === "sequence" && !isTwoStep) ? step5BtnType : null,
+                step5_button1_text: (flowType === "sequence" && !isTwoStep) ? getBtnAttr(step5Buttons, 0, 'title') : null,
+                step5_button1_url: (flowType === "sequence" && !isTwoStep && step5BtnType === "web_url") ? getBtnAttr(step5Buttons, 0, 'url') : null,
+                step5_button2_text: (flowType === "sequence" && !isTwoStep) ? getBtnAttr(step5Buttons, 1, 'title') : null,
+                step5_button2_url: (flowType === "sequence" && !isTwoStep && step5BtnType === "web_url") ? getBtnAttr(step5Buttons, 1, 'url') : null,
+                step5_button3_text: (flowType === "sequence" && !isTwoStep) ? getBtnAttr(step5Buttons, 2, 'title') : null,
+                step5_button3_url: (flowType === "sequence" && !isTwoStep && step5BtnType === "web_url") ? getBtnAttr(step5Buttons, 2, 'url') : null,
 
                 step6_text: flowType === "sequence" ? step6Text : null,
                 step6_button_text: flowType === "sequence" ? (step6UrlTitle.trim() || null) : null,
                 step6_button_url: flowType === "sequence" ? (step6UrlLink.trim() || null) : null,
 
-                step4_button1_leads_to: isFollowerOnly && step4Button1LeadsTo === "step6" ? "step6_follower_only" : step4Button1LeadsTo,
-                step4_button2_leads_to: isFollowerOnly && step4Button2LeadsTo === "step6" ? "step6_follower_only" : step4Button2LeadsTo,
-                step4_button3_leads_to: isFollowerOnly && step4Button3LeadsTo === "step6" ? "step6_follower_only" : step4Button3LeadsTo,
+                step4_button1_leads_to: isTwoStep ? "step6" : (isFollowerOnly && step4Button1LeadsTo === "step6" ? "step6_follower_only" : step4Button1LeadsTo),
+                step4_button2_leads_to: isTwoStep ? "step6" : (isFollowerOnly && step4Button2LeadsTo === "step6" ? "step6_follower_only" : step4Button2LeadsTo),
+                step4_button3_leads_to: isTwoStep ? "step6" : (isFollowerOnly && step4Button3LeadsTo === "step6" ? "step6_follower_only" : step4Button3LeadsTo),
                 step5_button1_leads_to: isFollowerOnly && step5Button1LeadsTo === "step6" ? "step6_follower_only" : step5Button1LeadsTo,
                 step5_button2_leads_to: isFollowerOnly && step5Button2LeadsTo === "step6" ? "step6_follower_only" : step5Button2LeadsTo,
                 step5_button3_leads_to: isFollowerOnly && step5Button3LeadsTo === "step6" ? "step6_follower_only" : step5Button3LeadsTo,
@@ -978,7 +989,7 @@ export const AutomationWizard: React.FC<AutomationWizardProps> = ({ userId, user
                                 <h4 className="text-lg font-medium text-foreground mb-4">Pilih Aliran Chat</h4>
                                 <div className="flex flex-col gap-3">
                                     <div
-                                        onClick={() => { setFlowType("direct"); setIsFollowerOnly(false); setIsAnyWord(false); }}
+                                        onClick={() => { setFlowType("direct"); setIsTwoStep(false); setIsFollowerOnly(false); setIsAnyWord(false); }}
                                         className={`cursor-pointer rounded-xl border-2 p-4 transition-all ${flowType === "direct" ? "border-primary bg-primary/5 shadow-[0_0_15px_-3px_rgba(255,0,0,0.1)]" : "border-border hover:border-primary/50"}`}
                                     >
                                         <div className="flex items-center gap-3">
@@ -993,15 +1004,39 @@ export const AutomationWizard: React.FC<AutomationWizardProps> = ({ userId, user
                                     </div>
 
                                     <div
-                                        onClick={() => { setFlowType("sequence"); setIsFollowerOnly(false); setIsAnyWord(false); }}
-                                        className={`cursor-pointer rounded-xl border-2 p-4 transition-all ${flowType === "sequence" && !isFollowerOnly ? "border-primary bg-primary/5 shadow-[0_0_15px_-3px_rgba(255,0,0,0.1)]" : "border-border hover:border-primary/50"}`}
+                                        onClick={() => {
+                                            setFlowType("sequence");
+                                            setIsTwoStep(true);
+                                            setIsFollowerOnly(false);
+                                            setIsAnyWord(false);
+                                            setStep4BtnType("quick_reply");
+                                            setStep4Button1LeadsTo("step6");
+                                            setStep4Button2LeadsTo("step6");
+                                            setStep4Button3LeadsTo("step6");
+                                        }}
+                                        className={`cursor-pointer rounded-xl border-2 p-4 transition-all ${flowType === "sequence" && isTwoStep && !isFollowerOnly ? "border-primary bg-primary/5 shadow-[0_0_15px_-3px_rgba(255,0,0,0.1)]" : "border-border hover:border-primary/50"}`}
                                     >
                                         <div className="flex items-center gap-3">
-                                            <div className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${flowType === "sequence" && !isFollowerOnly ? "border-primary bg-primary" : "border-muted-foreground"}`}>
-                                                {flowType === "sequence" && !isFollowerOnly && <CheckCircle2 className="h-3 w-3 text-white" />}
+                                            <div className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${flowType === "sequence" && isTwoStep && !isFollowerOnly ? "border-primary bg-primary" : "border-muted-foreground"}`}>
+                                                {flowType === "sequence" && isTwoStep && !isFollowerOnly && <CheckCircle2 className="h-3 w-3 text-white" />}
                                             </div>
                                             <div>
-                                                <span className={`font-bold text-sm block ${flowType === "sequence" && !isFollowerOnly ? "text-primary" : "text-foreground"}`}>B. Sequence 3 Step</span>
+                                                <span className={`font-bold text-sm block ${flowType === "sequence" && isTwoStep && !isFollowerOnly ? "text-primary" : "text-foreground"}`}>B. Sequence 2 Step</span>
+                                                <p className="text-[10px] text-muted-foreground">Tanya Yes/Mau dulu (anti-spam) &rarr; Langsung kirim Link Website.</p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div
+                                        onClick={() => { setFlowType("sequence"); setIsTwoStep(false); setIsFollowerOnly(false); setIsAnyWord(false); }}
+                                        className={`cursor-pointer rounded-xl border-2 p-4 transition-all ${flowType === "sequence" && !isTwoStep && !isFollowerOnly ? "border-primary bg-primary/5 shadow-[0_0_15px_-3px_rgba(255,0,0,0.1)]" : "border-border hover:border-primary/50"}`}
+                                    >
+                                        <div className="flex items-center gap-3">
+                                            <div className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${flowType === "sequence" && !isTwoStep && !isFollowerOnly ? "border-primary bg-primary" : "border-muted-foreground"}`}>
+                                                {flowType === "sequence" && !isTwoStep && !isFollowerOnly && <CheckCircle2 className="h-3 w-3 text-white" />}
+                                            </div>
+                                            <div>
+                                                <span className={`font-bold text-sm block ${flowType === "sequence" && !isTwoStep && !isFollowerOnly ? "text-primary" : "text-foreground"}`}>C. Sequence 3 Step</span>
                                                 <p className="text-[10px] text-muted-foreground">Flow interaktif (Pilihan &rarr; Detail &rarr; Link Website).</p>
                                             </div>
                                         </div>
@@ -1010,6 +1045,7 @@ export const AutomationWizard: React.FC<AutomationWizardProps> = ({ userId, user
                                     <div
                                         onClick={() => {
                                             setFlowType("sequence");
+                                            setIsTwoStep(false);
                                             setIsFollowerOnly(true);
                                             setIsAnyWord(false); // Default to specific word for this template
                                             // Enable comment reply by default
