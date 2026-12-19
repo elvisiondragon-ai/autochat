@@ -13,6 +13,8 @@ interface AutochatClient {
     meta_page_id?: string | null;
     meta_instagram_id?: string | null;
     ig_profile_pic_url?: string | null;
+    ig_autoreply_enabled?: boolean | null;
+    fb_autoreply_enabled?: boolean | null;
     updated_at: string;
 }
 

@@ -513,6 +513,36 @@ const Dashboard = () => {
   const isLoggedIn = !!session;
   const isPaid = client?.status === "paid";
   const isMetaConnected = !!client?.meta_access_token;
+  const igAiReplyOn = !!client?.ig_autoreply_enabled;
+  const fbAiReplyOn = !!client?.fb_autoreply_enabled;
+  const [togglingAiReply, setTogglingAiReply] = useState<"ig" | "fb" | null>(null);
+
+  const toggleAiAutoReply = async (platform: "ig" | "fb") => {
+    if (!session?.user) return requireLogin();
+    const col = platform === "ig" ? "ig_autoreply_enabled" : "fb_autoreply_enabled";
+    const nextVal = platform === "ig" ? !igAiReplyOn : !fbAiReplyOn;
+    setTogglingAiReply(platform);
+    try {
+      const { error } = await supabase
+        .from("autochat_clients")
+        .update({ [col]: nextVal })
+        .eq("user_id", session.user.id);
+      if (error) throw error;
+      await refreshClient();
+      toast({
+        title: `AI Auto-Reply Chat (${platform === "ig" ? "Instagram" : "Facebook"})`,
+        description: nextVal ? "AI Auto-Reply DM diaktifkan (ON)." : "AI Auto-Reply DM dimatikan (OFF). Hanya trigger keyword yang aktif.",
+      });
+    } catch (err: any) {
+      toast({
+        title: "Gagal mengubah status AI Reply",
+        description: err?.message || "Silakan coba lagi.",
+        variant: "destructive",
+      });
+    } finally {
+      setTogglingAiReply(null);
+    }
+  };
   const displayName = client?.display_name ?? session?.user?.email?.split("@")[0] ?? "Demo User";
   const initials = displayName.slice(0, 2).toUpperCase();
   const igProfilePic = client?.ig_profile_pic_url ?? null;
@@ -752,7 +782,59 @@ const Dashboard = () => {
             </motion.div>
           )}
 
-          {/* ── Stats ─────────────────────────────────────────────────────────── */}
+          {/* ── AI Auto-Reply Chat (DM) ON/OFF Card ────────────────────────── */}
+          {(activeTab === "dashboard" || activeTab === "automations") && isLoggedIn && (
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35 }}
+              className="mb-6 rounded-2xl border border-border bg-card p-4"
+            >
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10">
+                    <Zap className="h-4 w-4 text-primary" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-foreground">AI Auto-Reply Chat (DM)</p>
+                    <p className="text-xs text-muted-foreground">
+                      Jika OFF, AI tidak membalas chat bebas — hanya keyword trigger (PDF / GRATIS) yang jalan.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    disabled={togglingAiReply === "ig"}
+                    onClick={() => toggleAiAutoReply("ig")}
+                    className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                      igAiReplyOn
+                        ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                        : "border-border bg-secondary/60 text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <Instagram className="h-3.5 w-3.5" />
+                    <span>IG DM: {togglingAiReply === "ig" ? "..." : igAiReplyOn ? "ON" : "OFF"}</span>
+                    <span className={`h-2 w-2 rounded-full ${igAiReplyOn ? "bg-emerald-500" : "bg-muted-foreground/50"}`} />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={togglingAiReply === "fb"}
+                    onClick={() => toggleAiAutoReply("fb")}
+                    className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                      fbAiReplyOn
+                        ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                        : "border-border bg-secondary/60 text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <Facebook className="h-3.5 w-3.5" />
+                    <span>FB DM: {togglingAiReply === "fb" ? "..." : fbAiReplyOn ? "ON" : "OFF"}</span>
+                    <span className={`h-2 w-2 rounded-full ${fbAiReplyOn ? "bg-emerald-500" : "bg-muted-foreground/50"}`} />
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          )}
           {activeTab === "dashboard" && (
             <motion.div
               initial={{ opacity: 0, y: 20 }}
